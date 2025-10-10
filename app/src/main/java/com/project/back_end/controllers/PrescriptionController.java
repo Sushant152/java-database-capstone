@@ -1,6 +1,4 @@
-package com.project.back_end.controllers;
 
-public class PrescriptionController {
     
 // 1. Set Up the Controller Class:
 //    - Annotate the class with `@RestController` to define it as a REST API controller.
@@ -29,5 +27,83 @@ public class PrescriptionController {
 //    - If the token is valid, fetches the prescription using the `PrescriptionService`.
 //    - Returns the prescription details or an appropriate error message if validation fails.
 
+package com.project.back_end.controllers;
+
+import com.project.back_end.models.Prescription;
+import com.project.back_end.services.AppointmentService;
+import com.project.back_end.services.PrescriptionService;
+import com.project.back_end.services.ServiceM; // shared common service (for token validation)
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
+
+@RestController
+@RequestMapping("${api.path}prescription")
+public class PrescriptionController {
+
+    private final PrescriptionService prescriptionService;
+    private final ServiceM commonService;
+    private final AppointmentService appointmentService;
+
+    public PrescriptionController(PrescriptionService prescriptionService,
+                                  ServiceM commonService,
+                                  AppointmentService appointmentService) {
+        this.prescriptionService = prescriptionService;
+        this.commonService = commonService;
+        this.appointmentService = appointmentService;
+    }
+
+    // -------------------------------------------------
+    // 3. Save Prescription
+    // -------------------------------------------------
+    @PostMapping("/save/{token}")
+    public ResponseEntity<Map<String, String>> savePrescription(@RequestBody Prescription prescription,
+                                                                @PathVariable String token) {
+        // Validate token for doctor role
+        ResponseEntity<Map<String, String>> validationResponse = commonService.validateToken(token, "doctor");
+        
+        // Check if token validation failed by looking at HTTP status or response body keys
+        if (!validationResponse.getStatusCode().is2xxSuccessful()) {
+            return validationResponse;  // return the error response directly
+        }
+
+        Map<String, String> validationBody = validationResponse.getBody();
+        if (validationBody != null && validationBody.containsKey("error")) {
+            return new ResponseEntity<>(validationBody, HttpStatus.UNAUTHORIZED);
+        }
+
+        // Save prescription
+        ResponseEntity<Map<String, String>> result = prescriptionService.savePrescription(prescription);
+
+        // If successfully saved, update appointment status (e.g., mark as completed or prescribed)
+        if (result.getStatusCode() == HttpStatus.CREATED) {
+            appointmentService.changeStatus(prescription.getAppointmentId());
+        }
+
+        return result;
+    }
+
+
+    // -------------------------------------------------
+    // 4. Get Prescription
+    // -------------------------------------------------
+    @GetMapping("/{appointmentId}/{token}")
+    public ResponseEntity<Map<String, Object>> getPrescription(@PathVariable Long appointmentId,
+                                                               @PathVariable String token) {
+        // Validate doctor’s token
+        ResponseEntity<Map<String, String>> validationResponse = commonService.validateToken(token, "doctor");
+        
+        if (validationResponse.getStatusCode() != HttpStatus.OK) {
+            // If validation failed, return the error message from validateToken method
+            return new ResponseEntity<>(Map.of("message", validationResponse.getBody().get("message")), HttpStatus.UNAUTHORIZED);
+        }
+
+        // Retrieve prescription from service
+        return prescriptionService.getPrescription(appointmentId);
+    }
 
 }
+
+

@@ -1,6 +1,3 @@
-package com.project.back_end.controllers;
-
-public class PatientController {
 
 // 1. Set Up the Controller Class:
 //    - Annotate the class with `@RestController` to define it as a REST API controller for patient-related operations.
@@ -47,6 +44,139 @@ public class PatientController {
 
 
 
+package com.project.back_end.controllers;
+
+import com.project.back_end.DTO.Login;
+import com.project.back_end.models.Patient;
+import com.project.back_end.services.PatientService;
+import com.project.back_end.services.ServiceM;
+import com.project.back_end.services.TokenService;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.HashMap;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/patient")
+public class PatientController {
+
+    private final PatientService patientService;
+    private final ServiceM commonService;
+    private final TokenService tokenService;
+
+    // -------------------------------------------------
+    // 2. Constructor Injection for Dependencies
+    // -------------------------------------------------
+    public PatientController(PatientService patientService, ServiceM commonService, TokenService tokenService) {
+        this.patientService = patientService;
+        this.commonService = commonService;
+        this.tokenService = tokenService;
+    }
+
+    // -------------------------------------------------
+    // 3. Get Patient Details (Authenticated Patient)
+    // -------------------------------------------------
+    @GetMapping("/{token}")
+    public ResponseEntity<Map<String, Object>> getPatient(@PathVariable String token) {
+        Map<String, Object> response = new HashMap<>();
+
+        // Validate token for patient role
+        if (!tokenService.validateToken(token, "patient")) {
+            response.put("error", "Unauthorized: Invalid or expired token.");
+            return new ResponseEntity<>(response, HttpStatus.UNAUTHORIZED);
+        }
+
+        // Fetch patient details
+        return patientService.getPatientDetails(token);
+    }
+
+    // -------------------------------------------------
+    // 4. Register / Create New Patient
+    // -------------------------------------------------
+    @PostMapping("/register")
+    public ResponseEntity<Map<String, String>> createPatient(@RequestBody Patient patient) {
+        Map<String, String> response = new HashMap<>();
+
+        // Check if patient already exists (by email)
+        if (commonService.validatePatient(patient)) {
+            response.put("error", "Patient already exists with this email.");
+            return new ResponseEntity<>(response, HttpStatus.CONFLICT);
+        }
+
+        int result = patientService.createPatient(patient);
+        if (result == 1) {
+            response.put("message", "Patient registered successfully.");
+            return new ResponseEntity<>(response, HttpStatus.CREATED);
+        } else {
+            response.put("error", "Failed to register patient. Please try again.");
+            return new ResponseEntity<>(response, HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    // -------------------------------------------------
+    @PostMapping("/login")
+    public ResponseEntity<Map<String, String>> login(@RequestBody Login login) {
+        return commonService.validatePatientLogin(login);
+    }
+
+    // -------------------------------------------------
+    // 6. Get Patient Appointments (Authorized)
+    // -------------------------------------------------
+    @GetMapping("/appointments/{id}/{token}")
+    public ResponseEntity<Map<String, Object>> getPatientAppointment(
+            @PathVariable Long id,
+            @PathVariable String token) {
+
+        // Validate token for patient role
+        if (!tokenService.validateToken(token, "patient")) {
+            Map<String, Object> errorResponse = new HashMap<>();
+            errorResponse.put("error", "Unauthorized: Invalid or expired token.");
+            return new ResponseEntity<>(errorResponse, HttpStatus.UNAUTHORIZED);
+        }
+
+        return patientService.getPatientAppointment(id, token);
+    }
+
+    // -------------------------------------------------
+    // 7. Filter Patient Appointments (By condition / doctor)
+    // -------------------------------------------------
+    @GetMapping("/appointments/filter/{condition}/{name}/{id}/{token}")
+    public ResponseEntity<Map<String, Object>> filterPatientAppointment(
+            @PathVariable String condition,
+            @PathVariable String name,
+            @PathVariable Long id,
+            @PathVariable String token) {
+
+        // Validate token for patient role
+        if (!tokenService.validateToken(token, "patient")) {
+            Map<String, Object> errorResponse = new HashMap<>();
+            errorResponse.put("error", "Unauthorized: Invalid or expired token.");
+            return new ResponseEntity<>(errorResponse, HttpStatus.UNAUTHORIZED);
+        }
+
+        // If both condition and name are provided
+        if (name != null && !name.isEmpty() && condition != null && !condition.isEmpty()) {
+            return patientService.filterByDoctorAndCondition(condition, name, id);
+        }
+
+        // If only doctor name provided
+        if (name != null && !name.isEmpty()) {
+            return patientService.filterByDoctor(name, id);
+        }
+
+        // If only condition provided
+        if (condition != null && !condition.isEmpty()) {
+            return patientService.filterByCondition(condition, id);
+        }
+
+        // Invalid input case
+        Map<String, Object> response = new HashMap<>();
+        response.put("error", "Please provide at least one valid filter (doctor name or condition).");
+        return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
+    }
 }
+
 
 

@@ -182,4 +182,23 @@ public class AppointmentService {
 		response.put("appointments", appointments);
 		return response;
 	}
+	
+	public boolean changeStatus(Long appointmentId) {
+        Optional<Appointment> appointmentOpt = appointmentRepository.findById(appointmentId);
+
+        if (appointmentOpt.isPresent()) {
+            Appointment appointment = appointmentOpt.get();
+
+            // Update the status - 1 means completed
+            appointment.setStatus(1);
+
+            // Save updated appointment
+            appointmentRepository.save(appointment);
+
+            return true;
+        }
+
+        // Appointment not found
+        return false;
+    }
 }

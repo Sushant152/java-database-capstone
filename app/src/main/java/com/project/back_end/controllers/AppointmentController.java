@@ -1,7 +1,4 @@
-package com.project.back_end.controllers;
 
-
-public class AppointmentController {
 
 // 1. Set Up the Controller Class:
 //    - Annotate the class with `@RestController` to define it as a REST API controller.
@@ -44,5 +41,130 @@ public class AppointmentController {
 //    - Validates the token for `"patient"` role to ensure the user is authorized to cancel the appointment.
 //    - Calls `AppointmentService` to handle the cancellation process and returns the result.
 
+package com.project.back_end.controllers;
 
+import com.project.back_end.models.Appointment;
+import com.project.back_end.services.AppointmentService;
+import com.project.back_end.services.ServiceM;
+import com.project.back_end.services.TokenService;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/appointments")
+public class AppointmentController {
+
+    private final AppointmentService appointmentService;
+    private final ServiceM commonService;
+    private final TokenService tokenService;
+
+    // -------------------------------------------------
+    // 2. Constructor Injection for Dependencies
+    // -------------------------------------------------
+    public AppointmentController(AppointmentService appointmentService,
+                                 ServiceM commonService,
+                                 TokenService tokenService) {
+        this.appointmentService = appointmentService;
+        this.commonService = commonService;
+        this.tokenService = tokenService;
+    }
+
+    // -------------------------------------------------
+    // 3. Get Appointments (Doctor only)
+    // -------------------------------------------------
+    @GetMapping("/{date}/{pname}/{token}")
+    public ResponseEntity<Map<String, Object>> getAppointments(
+            @PathVariable String date,
+            @PathVariable String pname,
+            @PathVariable String token) {
+
+        Map<String, Object> response = new HashMap<>();
+
+        // Validate doctor token
+        if (!tokenService.validateToken(token, "doctor")) {
+            response.put("error", "Unauthorized: Invalid or expired doctor token.");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
+        }
+
+        LocalDate localDate = LocalDate.parse(date);
+        Map<String, Object> result = appointmentService.getAppointment(pname, localDate, token);
+        return ResponseEntity.ok(result);
+    }
+
+    // -------------------------------------------------
+    // 4. Book Appointment (Patient only)
+    // -------------------------------------------------
+    @PostMapping("/{token}")
+    public ResponseEntity<Map<String, Object>> bookAppointment(
+            @RequestBody Appointment appointment,
+            @PathVariable String token) {
+
+        Map<String, Object> response = new HashMap<>();
+
+        // Validate patient token
+        if (!tokenService.validateToken(token, "patient")) {
+            response.put("error", "Unauthorized: Invalid or expired patient token.");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
+        }
+
+        // Validate appointment logic (e.g., time conflict, doctor availability)
+        Map<String, String> validation = commonService.validateAppointment(appointment);
+        if (!validation.isEmpty()) {
+            response.putAll(validation);
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+        }
+
+        int result = appointmentService.bookAppointment(appointment);
+        if (result == 1) {
+            response.put("message", "Appointment booked successfully.");
+            return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        } else {
+            response.put("message", "Failed to book appointment. Please try again.");
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
+        }
+    }
+
+    // -------------------------------------------------
+    // 5. Update Appointment (Patient only)
+    // -------------------------------------------------
+    @PutMapping("/{token}")
+    public ResponseEntity<Map<String, String>> updateAppointment(
+            @RequestBody Appointment appointment,
+            @PathVariable String token) {
+
+        // Validate patient token
+        if (!tokenService.validateToken(token, "patient")) {
+            Map<String, String> errorResponse = new HashMap<>();
+            errorResponse.put("error", "Unauthorized: Invalid or expired patient token.");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(errorResponse);
+        }
+
+        // Delegate logic to service
+        return appointmentService.updateAppointment(appointment);
+    }
+
+    // -------------------------------------------------
+    // 6. Cancel Appointment (Patient only)
+    // -------------------------------------------------
+    @DeleteMapping("/{id}/{token}")
+    public ResponseEntity<Map<String, String>> cancelAppointment(
+            @PathVariable long id,
+            @PathVariable String token) {
+
+        // Validate patient token
+        if (!tokenService.validateToken(token, "patient")) {
+            Map<String, String> errorResponse = new HashMap<>();
+            errorResponse.put("error", "Unauthorized: Invalid or expired patient token.");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(errorResponse);
+        }
+
+        return appointmentService.cancelAppointment(id, token);
+    }
 }
+
+
