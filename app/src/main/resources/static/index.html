@@ -102,3 +102,81 @@ and triggers modal-based login functionality.
     * Properly close all opened tags to complete the document structure.
 
  -->
+ 
+ 
+ 
+ <!-- index.html -->
+<!-- 
+  This file allows users to select a role (Admin, Patient, Doctor)
+  and opens modal-based login functionality.
+  Author: [Your Name]
+  Date: [Date]
+-->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- 5. Character Encoding -->
+  <meta charset="UTF-8">
+  
+  <!-- 6. Page Title -->
+  <title>Select Role | Clinic Appointment System</title>
+
+  <!-- 7. Favicon -->
+  <link rel="icon" href="../assets/images/logo/Logo.png" type="image/png">
+
+  <!-- 8. Stylesheets -->
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/index.css">
+
+  <!-- 9. JavaScript Files (Deferred for performance) -->
+  <script src="../js/util.js" defer></script>
+  <script src="../js/render.js" defer></script>
+  <script src="../js/components/header.js" defer></script>
+  <script src="../js/components/footer.js" defer></script>
+</head>
+
+<body>
+  <!-- 11. Main Container -->
+  <div class="container">
+    <!-- 12. Wrapper for Structure -->
+    <div class="wrapper">
+
+      <!-- 13. Header Placeholder -->
+      <div id="header"></div>
+
+      <!-- 14. Main Section -->
+      <main class="role-selection">
+        <!-- 15. Heading -->
+        <h1>Select Your Role</h1>
+
+        <!-- 16. Role Buttons -->
+        <div class="role-buttons">
+          <button id="admin-btn" class="role-btn">Admin</button>
+          <button id="patient-btn" class="role-btn">Patient</button>
+          <button id="doctor-btn" class="role-btn">Doctor</button>
+        </div>
+      </main>
+
+      <!-- 17. Footer Placeholder -->
+      <div id="footer"></div>
+    </div>
+  </div>
+
+  <!-- 18. Modal Structure -->
+  <div id="modal-overlay" class="modal-overlay hidden">
+    <div class="modal">
+      <button class="modal-close" id="close-modal">&times;</button>
+      <div id="modal-content">
+        <!-- Dynamic login form or message goes here -->
+      </div>
+    </div>
+  </div>
+
+  <!-- 19. Page-Specific Logic -->
+  <script type="module" src="../js/index.js" defer></script>
+
+</body>
+</html>
+ 
+ 

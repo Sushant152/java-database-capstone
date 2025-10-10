@@ -63,3 +63,159 @@
 
 Let me know if you'd like a consolidated style guide for the entire HospitalCRM frontend.
  */
+ 
+ 
+/* ==========================================================
+   doctorDashboard.css
+   Description:
+   Styles for the Doctor Dashboard interface, providing 
+   layout, table design, and interactive elements for 
+   managing patient appointments and prescriptions.
+   ========================================================== */
+
+/* =============== TABLE HEADER ================== */
+.table-header {
+  font-size: 24px;
+  color: #015c5d;
+  margin-bottom: 30px;
+  margin-right: 0;
+  font-weight: 600;
+  text-align: left;
+}
+
+/* =============== TABLE BASE STYLES ================== */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: 'Roboto', sans-serif;
+  margin-top: 20px;
+  background-color: #ffffff;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+/* =============== TABLE HEADER ================== */
+thead {
+  background-color: #015c5d;
+  color: #ffffff;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* =============== TABLE CELLS ================== */
+td,
+th {
+  padding: 12px 16px;
+  text-align: center;
+  border-bottom: 1px solid #ddd;
+  font-size: 15px;
+}
+
+/* =============== ROW COLOR ALTERNATION ================== */
+tbody tr:nth-child(even) {
+  background-color: #f9f9f959;
+}
+
+tbody tr:nth-child(odd) {
+  background-color: #ffffffc0;
+}
+
+/* =============== ROW HOVER EFFECT ================== */
+tbody tr:hover {
+  background-color: #015c5d39;
+  transition: background-color 0.3s ease;
+}
+
+/* =============== PRESCRIPTION BUTTON ================== */
+.prescription-btn {
+  width: 30px;
+  height: 30px;
+  background: url("../images/icons/prescription-icon.svg") no-repeat center center;
+  background-size: contain;
+  border: none;
+  cursor: pointer;
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+.prescription-btn:hover {
+  transform: scale(1.1);
+  filter: brightness(1.2);
+}
+
+.prescription-btn:active {
+  transform: scale(0.95);
+}
+
+/* =============== NO PATIENT RECORD MESSAGE ================== */
+.noPatientRecord {
+  text-align: center;
+  font-style: italic;
+  font-size: 16px;
+  color: #888;
+  margin-top: 20px;
+}
+
+/* =============== FILTER CONTROLS ================== */
+.filter-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 20px;
+  gap: 10px;
+}
+
+/* =============== TODAY BUTTON ================== */
+.today-btn {
+  background-color: #015c5d;
+  color: #fff;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+  margin-right: 10px;
+}
+
+.today-btn:hover {
+  background-color: #003e3e;
+}
+
+/* =============== DATE PICKER ================== */
+.date-picker {
+  margin-left: 10px;
+  margin-top: 13px;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+  height: 30px;
+  font-size: 14px;
+  outline: none;
+}
+
+.date-picker:focus {
+  border-color: #015c5d;
+  box-shadow: 0 0 3px #015c5d;
+}
+
+/* =============== RESPONSIVE DESIGN ================== */
+@media (max-width: 768px) {
+  table {
+    font-size: 14px;
+  }
+
+  .today-btn {
+    width: 100%;
+    margin: 5px 0;
+  }
+
+  .filter-controls {
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  .date-picker {
+    width: 100%;
+  }
+}
+ 

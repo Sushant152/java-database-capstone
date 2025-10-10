@@ -51,3 +51,118 @@
 
    Catch any other errors, alert the user, and return a default empty result
 */
+
+/*
+  doctorServices.js
+  Handles API calls related to doctors — fetching, saving, deleting, and filtering.
+*/
+
+// 1️⃣ Import the base API URL from config
+import { BASE_URL } from "../config.js";
+
+// 2️⃣ Define API endpoint for doctors
+const DOCTOR_API = `${BASE_URL}/doctor`;
+
+/* -------------------------------------------------------------------------- */
+/*                              Get All Doctors                               */
+/* -------------------------------------------------------------------------- */
+/**
+ * Fetches the list of all doctors from the API.
+ * @returns {Promise<Array>} List of doctors (or an empty array on failure)
+ */
+export async function getDoctors() {
+  try {
+    const response = await fetch(DOCTOR_API);
+    const data = await response.json();
+    return data.doctors || [];
+  } catch (error) {
+    console.error("Error fetching doctors:", error);
+    return [];
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/*                              Delete a Doctor                               */
+/* -------------------------------------------------------------------------- */
+/**
+ * Deletes a doctor using their ID and an admin token.
+ * @param {string} doctorId - The doctor's unique ID
+ * @param {string} token - Admin authentication token
+ * @returns {Promise<{success: boolean, message: string}>}
+ */
+export async function deleteDoctor(doctorId, token) {
+  try {
+    const response = await fetch(`${DOCTOR_API}/delete/${doctorId}/${token}`, {
+      method: "DELETE",
+    });
+
+    const data = await response.json();
+
+    return {
+      success: response.ok,
+      message: data.message || "Doctor deleted successfully",
+    };
+  } catch (error) {
+    console.error("Error deleting doctor:", error);
+    return { success: false, message: "Failed to delete doctor." };
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/*                               Save a Doctor                                */
+/* -------------------------------------------------------------------------- */
+/**
+ * Saves (creates) a new doctor.
+ * @param {Object} doctor - Doctor object with details
+ * @param {string} token - Admin authentication token
+ * @returns {Promise<{success: boolean, message: string}>}
+ */
+export async function saveDoctor(doctor, token) {
+  try {
+    const response = await fetch(`${DOCTOR_API}/save/${token}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(doctor),
+    });
+
+    const data = await response.json();
+
+    return {
+      success: response.ok,
+      message: data.message || "Doctor saved successfully.",
+    };
+  } catch (error) {
+    console.error("Error saving doctor:", error);
+    return { success: false, message: "Failed to save doctor." };
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/*                              Filter Doctors                                */
+/* -------------------------------------------------------------------------- */
+/**
+ * Filters doctors based on name, time, and specialization.
+ * @param {string} name - Doctor name or partial match
+ * @param {string} time - AM or PM
+ * @param {string} specialty - Doctor specialization
+ * @returns {Promise<{doctors: Array}>}
+ */
+export async function filterDoctors(name, time, specialty) {
+  try {
+    const response = await fetch(
+      `${DOCTOR_API}/filter/${name || "none"}/${time || "none"}/${specialty || "none"}`
+    );
+
+    if (response.ok) {
+      const data = await response.json();
+      return { doctors: data.doctors || [] };
+    } else {
+      console.error("Error filtering doctors:", response.statusText);
+      return { doctors: [] };
+    }
+  } catch (error) {
+    console.error("Error during filtering:", error);
+    alert("An error occurred while filtering doctors. Please try again later.");
+    return { doctors: [] };
+  }
+}

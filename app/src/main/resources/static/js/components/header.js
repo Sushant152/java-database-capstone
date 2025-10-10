@@ -123,3 +123,118 @@
   16. **Render the Header**: Finally, the `renderHeader()` function is called to initialize the header rendering process when the page loads.
 */
    
+
+/*
+  header.js
+  Dynamically renders the header section of Hospital CMS
+  based on the user's role and session state.
+*/
+
+function renderHeader() {
+  const headerDiv = document.getElementById("header");
+
+  // 1️⃣ Handle root (index) page — no session, only logo shown
+  if (window.location.pathname.endsWith("/")) {
+    localStorage.removeItem("userRole");
+    headerDiv.innerHTML = `
+      <header class="header">
+        <div class="logo-section">
+          <img src="../assets/images/logo/logo.png" alt="Hospital CRM Logo" class="logo-img">
+          <span class="logo-title">Hospital CMS</span>
+        </div>
+      </header>`;
+    return;
+  }
+
+  // 2️⃣ Retrieve role and token from localStorage
+  const role = localStorage.getItem("userRole");
+  const token = localStorage.getItem("token");
+
+  // 3️⃣ Initialize header base layout
+  let headerContent = `
+    <header class="header">
+      <div class="logo-section">
+        <img src="../assets/images/logo/logo.png" alt="Hospital CRM Logo" class="logo-img">
+        <span class="logo-title">Hospital CMS</span>
+      </div>
+      <nav class="nav-links">
+  `;
+
+  // 4️⃣ Handle invalid or expired session
+  if ((role === "loggedPatient" || role === "admin" || role === "doctor") && !token) {
+    localStorage.removeItem("userRole");
+    alert("Session expired or invalid login. Please log in again.");
+    window.location.href = "/";
+    return;
+  }
+
+  // 5️⃣ Render role-specific navigation buttons
+  if (role === "admin") {
+    headerContent += `
+      <button id="addDocBtn" class="adminBtn" onclick="openModal('addDoctor')">Add Doctor</button>
+      <a href="#" class="logout-link" onclick="logout()">Logout</a>
+    `;
+  } else if (role === "doctor") {
+    headerContent += `
+      <button class="adminBtn" onclick="window.location.href='/pages/doctorDashboard.html'">Home</button>
+      <a href="#" class="logout-link" onclick="logout()">Logout</a>
+    `;
+  } else if (role === "patient") {
+    headerContent += `
+      <button id="patientLogin" class="adminBtn">Login</button>
+      <button id="patientSignup" class="adminBtn">Sign Up</button>
+    `;
+  } else if (role === "loggedPatient") {
+    headerContent += `
+      <button id="home" class="adminBtn" onclick="window.location.href='/pages/loggedPatientDashboard.html'">Home</button>
+      <button id="patientAppointments" class="adminBtn" onclick="window.location.href='/pages/patientAppointments.html'">Appointments</button>
+      <a href="#" class="logout-link" onclick="logoutPatient()">Logout</a>
+    `;
+  }
+
+  // 6️⃣ Close header
+  headerContent += `
+      </nav>
+    </header>
+  `;
+
+  // 7️⃣ Render header
+  headerDiv.innerHTML = headerContent;
+
+  // 8️⃣ Attach event listeners to any dynamic buttons
+  attachHeaderButtonListeners();
+}
+
+/* ============================
+   Helper Functions
+=============================== */
+
+// 🔹 Adds listeners for Login and Signup buttons
+function attachHeaderButtonListeners() {
+  const patientLoginBtn = document.getElementById("patientLogin");
+  const patientSignupBtn = document.getElementById("patientSignup");
+
+  if (patientLoginBtn) {
+    patientLoginBtn.addEventListener("click", () => openModal("patientLogin"));
+  }
+  if (patientSignupBtn) {
+    patientSignupBtn.addEventListener("click", () => openModal("patientSignup"));
+  }
+}
+
+// 🔹 Clears Admin/Doctor session and redirects
+function logout() {
+  localStorage.removeItem("token");
+  localStorage.removeItem("userRole");
+  window.location.href = "/";
+}
+
+// 🔹 Clears Patient session and redirects
+function logoutPatient() {
+  localStorage.removeItem("token");
+  localStorage.removeItem("userRole");
+  window.location.href = "/";
+}
+
+// ✅ Initialize header on page load
+document.addEventListener("DOMContentLoaded", renderHeader);

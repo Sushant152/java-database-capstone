@@ -1,6 +1,4 @@
-package com.project.back_end.services;
 
-public class PrescriptionService {
     
  // 1. **Add @Service Annotation**:
 //    - The `@Service` annotation marks this class as a Spring service component, allowing Spring's container to manage it.
@@ -30,5 +28,70 @@ public class PrescriptionService {
 //    - If an error occurs, the method logs the error and returns an HTTP `500 Internal Server Error` response with a corresponding error message.
 //    - Instruction: Ensure that all potential exceptions are handled properly, and meaningful responses are returned to the client.
 
+package com.project.back_end.services;
 
+import com.project.back_end.models.Prescription;
+import com.project.back_end.repo.PrescriptionRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+
+@Service
+public class PrescriptionService {
+
+    private final PrescriptionRepository prescriptionRepository;
+
+    public PrescriptionService(PrescriptionRepository prescriptionRepository) {
+        this.prescriptionRepository = prescriptionRepository;
+    }
+
+    // 3. savePrescription Method
+    public ResponseEntity<Map<String, String>> savePrescription(Prescription prescription) {
+        Map<String, String> response = new HashMap<>();
+        try {
+            Long appointmentId = prescription.getAppointmentId();
+            Optional<Prescription> existingPrescription = prescriptionRepository.findByAppointmentId(appointmentId);
+            
+            if (existingPrescription.isPresent()) {
+                response.put("message", "Prescription already exists for this appointment.");
+                return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
+            }
+
+            prescriptionRepository.save(prescription);
+            response.put("message", "Prescription saved");
+            return new ResponseEntity<>(response, HttpStatus.CREATED);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            response.put("message", "An error occurred while saving the prescription.");
+            return new ResponseEntity<>(response, HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    // 4. getPrescription Method
+    public ResponseEntity<Map<String, Object>> getPrescription(Long appointmentId) {
+        Map<String, Object> response = new HashMap<>();
+        try {
+            Optional<Prescription> prescriptionOpt = prescriptionRepository.findByAppointmentId(appointmentId);
+
+            if (prescriptionOpt.isPresent()) {
+                response.put("prescription", prescriptionOpt.get());
+                return ResponseEntity.ok(response);
+            } else {
+                response.put("message", "No prescription found for the given appointment ID.");
+                return new ResponseEntity<>(response, HttpStatus.NOT_FOUND);
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            response.put("message", "An error occurred while retrieving the prescription.");
+            return new ResponseEntity<>(response, HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
 }
+
+

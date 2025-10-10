@@ -52,3 +52,128 @@
     - Call renderContent() (assumes it sets up the UI layout)
     - Call loadAppointments() to display today's appointments by default
 */
+
+/*
+  doctorDashboard.js
+  Handles the Doctor Dashboard functionality:
+  - Fetches and displays appointments for the selected date
+  - Filters appointments by patient name
+  - Displays appointment list dynamically in a table
+*/
+
+// 1️⃣ Import necessary functions
+import { getAllAppointments } from "../services/appointmentServices.js";
+import { createPatientRow } from "../components/patientRow.js";
+
+// 2️⃣ DOM element references
+const tableBody = document.getElementById("patientTableBody");
+const searchBar = document.getElementById("searchBar");
+const todayButton = document.getElementById("todayButton");
+const datePicker = document.getElementById("datePicker");
+
+// 3️⃣ Initial setup variables
+let selectedDate = new Date().toISOString().split("T")[0]; // default = today
+let patientName = null; // used for filtering by patient name
+const token = localStorage.getItem("token"); // authentication token
+
+/* -------------------------------------------------------------------------- */
+/*                              Search Functionality                          */
+/* -------------------------------------------------------------------------- */
+/**
+ * Filters appointments when the user types a name in the search bar
+ */
+if (searchBar) {
+  searchBar.addEventListener("input", () => {
+    const query = searchBar.value.trim();
+    patientName = query !== "" ? query : "null"; // "null" matches backend expectation
+    loadAppointments();
+  });
+}
+
+/* -------------------------------------------------------------------------- */
+/*                              Today Button Logic                            */
+/* -------------------------------------------------------------------------- */
+/**
+ * When the user clicks "Today", reset to today's appointments
+ */
+if (todayButton) {
+  todayButton.addEventListener("click", () => {
+    selectedDate = new Date().toISOString().split("T")[0];
+    if (datePicker) datePicker.value = selectedDate;
+    loadAppointments();
+  });
+}
+
+/* -------------------------------------------------------------------------- */
+/*                             Date Picker Logic                              */
+/* -------------------------------------------------------------------------- */
+/**
+ * Load appointments for a specific selected date
+ */
+if (datePicker) {
+  datePicker.addEventListener("change", (event) => {
+    selectedDate = event.target.value;
+    loadAppointments();
+  });
+}
+
+/* -------------------------------------------------------------------------- */
+/*                           Load Appointments Logic                          */
+/* -------------------------------------------------------------------------- */
+/**
+ * Fetch and display appointments for the selected date and optional patient name
+ */
+async function loadAppointments() {
+  try {
+    if (!tableBody) return;
+
+    // Step 1: Fetch data from the backend
+    const appointments = await getAllAppointments(selectedDate, patientName, token);
+
+    // Step 2: Clear previous data
+    tableBody.innerHTML = "";
+
+    // Step 3: Handle empty results
+    if (!appointments || appointments.length === 0) {
+      const noDataRow = document.createElement("tr");
+      noDataRow.innerHTML = `
+        <td colspan="5" class="noPatientRecord">
+          No Appointments found for ${selectedDate === new Date().toISOString().split("T")[0] ? "today" : selectedDate}.
+        </td>`;
+      tableBody.appendChild(noDataRow);
+      return;
+    }
+
+    // Step 4: Render appointment rows
+    appointments.forEach((appointment) => {
+      const patient = {
+        id: appointment.patientId,
+        name: appointment.patientName,
+        phone: appointment.patientPhone,
+        email: appointment.patientEmail,
+      };
+
+      const row = createPatientRow(patient, appointment);
+      tableBody.appendChild(row);
+    });
+  } catch (error) {
+    console.error("Error loading appointments:", error);
+    const errorRow = document.createElement("tr");
+    errorRow.innerHTML = `
+      <td colspan="5" class="noPatientRecord">
+        Error loading appointments. Try again later.
+      </td>`;
+    tableBody.appendChild(errorRow);
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/*                              Page Initialization                           */
+/* -------------------------------------------------------------------------- */
+/**
+ * Initialize the doctor dashboard on page load
+ */
+document.addEventListener("DOMContentLoaded", () => {
+  renderContent(); // assumed global helper to render page structure
+  loadAppointments(); // default = today
+});

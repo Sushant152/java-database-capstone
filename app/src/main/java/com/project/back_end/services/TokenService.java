@@ -1,6 +1,4 @@
-package com.project.back_end.services;
 
-public class TokenService {
 // 1. **@Component Annotation**
 // The @Component annotation marks this class as a Spring component, meaning Spring will manage it as a bean within its application context.
 // This allows the class to be injected into other Spring-managed components (like services or controllers) where it's needed.
@@ -40,4 +38,147 @@ public class TokenService {
 // This ensures secure access control based on the user's role and their existence in the system.
 
 
+package com.project.back_end.services;
+
+import com.project.back_end.models.Admin;
+import com.project.back_end.models.Doctor;
+import com.project.back_end.models.Patient;
+import com.project.back_end.repo.AdminRepository;
+import com.project.back_end.repo.DoctorRepository;
+import com.project.back_end.repo.PatientRepository;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.SignatureAlgorithm;
+import io.jsonwebtoken.security.Keys;
+import jakarta.annotation.PostConstruct;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import javax.crypto.SecretKey;
+import java.util.Date;
+import java.util.Optional;
+
+@Component
+public class TokenService {
+
+    private final AdminRepository adminRepository;
+    private final DoctorRepository doctorRepository;
+    private final PatientRepository patientRepository;
+
+    @Value("${jwt.secret}")
+    private String jwtSecret;
+
+    private SecretKey signingKey;
+
+    public TokenService(AdminRepository adminRepository,
+                        DoctorRepository doctorRepository,
+                        PatientRepository patientRepository) {
+        this.adminRepository = adminRepository;
+        this.doctorRepository = doctorRepository;
+        this.patientRepository = patientRepository;
+    }
+
+    @PostConstruct
+    public void init() {
+        // Initialize signingKey once the jwtSecret is injected
+        this.signingKey = Keys.hmacShaKeyFor(jwtSecret.getBytes());
+    }
+
+    // 3. getSigningKey
+    private SecretKey getSigningKey() {
+        return this.signingKey;
+    }
+
+    // 4. generateToken
+    public String generateToken(String identifier) {
+        Date now = new Date();
+        Date expiryDate = new Date(now.getTime() + 7L * 24 * 60 * 60 * 1000); // 7 days
+
+        return Jwts.builder()
+                .setSubject(identifier)
+                .setIssuedAt(now)
+                .setExpiration(expiryDate)
+                .signWith(getSigningKey(), SignatureAlgorithm.HS256)
+                .compact();
+    }
+
+    // 5. extractIdentifier (email or username)
+    public String extractIdentifier(String token) {
+        try {
+            Claims claims = Jwts.parser()
+                    .setSigningKey(getSigningKey())
+                    .build()
+                    .parseClaimsJws(token)
+                    .getBody();
+
+            return claims.getSubject();
+        } catch (Exception e) {
+            e.printStackTrace();
+            return null; // or throw a custom exception based on your error handling strategy
+        }
+    }
+
+    // 6. validateToken
+    public boolean validateToken(String token, String userType) {
+        try {
+            String identifier = extractIdentifier(token);
+            if (identifier == null) {
+                return false;
+            }
+
+            switch (userType.toLowerCase()) {
+                case "admin":
+                    Optional<Admin> admin = adminRepository.findByUsername(identifier);
+                    return admin.isPresent();
+
+                case "doctor":
+                    Optional<Doctor> doctor = doctorRepository.findByEmail(identifier);
+                    return doctor.isPresent();
+
+                case "patient":
+                    Optional<Patient> patient = patientRepository.findByEmail(identifier);
+                    return patient.isPresent();
+
+                default:
+                    return false;
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+    
+    public Long extractPatientId(String token) {
+        try {
+            Claims claims = Jwts.parser()
+                    .verifyWith(getSigningKey())
+                    .build()
+                    .parseSignedClaims(token)
+                    .getPayload();
+
+            // Assuming patient ID is stored as a claim named "patientId"
+            Object patientIdObj = claims.get("patientId");
+
+            if (patientIdObj == null) {
+                return null;
+            }
+
+            // JWT claims may return Integer, Long, or String depending on serialization
+            if (patientIdObj instanceof Integer) {
+                return ((Integer) patientIdObj).longValue();
+            } else if (patientIdObj instanceof Long) {
+                return (Long) patientIdObj;
+            } else if (patientIdObj instanceof String) {
+                return Long.parseLong((String) patientIdObj);
+            } else {
+                return null;
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
+
 }
+

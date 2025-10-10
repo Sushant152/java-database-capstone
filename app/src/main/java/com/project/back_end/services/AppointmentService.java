@@ -1,6 +1,4 @@
-package com.project.back_end.services;
 
-public class AppointmentService {
 // 1. **Add @Service Annotation**:
 //    - To indicate that this class is a service layer class for handling business logic.
 //    - The `@Service` annotation should be added before the class declaration to mark it as a Spring service component.
@@ -41,5 +39,147 @@ public class AppointmentService {
 //    - It should be annotated with `@Transactional` to ensure the operation is executed in a single transaction.
 //    - Instruction: Add `@Transactional` before this method to ensure atomicity when updating appointment status.
 
+package com.project.back_end.services;
 
+import com.project.back_end.models.Appointment;
+import com.project.back_end.repo.AppointmentRepository;
+import com.project.back_end.repo.DoctorRepository;
+import com.project.back_end.repo.PatientRepository;
+import com.project.back_end.services.TokenService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.*;
+
+@Service
+public class AppointmentService {
+
+	private final AppointmentRepository appointmentRepository;
+	private final PatientRepository patientRepository;
+	private final DoctorRepository doctorRepository;
+	private final TokenService tokenService;
+	private final ServiceM service; // Assumed shared service with validateAppointment() method
+
+	@Autowired
+	public AppointmentService(AppointmentRepository appointmentRepository, PatientRepository patientRepository,
+			DoctorRepository doctorRepository, TokenService tokenService, ServiceM service) {
+		this.appointmentRepository = appointmentRepository;
+		this.patientRepository = patientRepository;
+		this.doctorRepository = doctorRepository;
+		this.tokenService = tokenService;
+		this.service = service;
+	}
+
+	// Book a new appointment
+	@Transactional
+	public int bookAppointment(Appointment appointment) {
+		try {
+			appointmentRepository.save(appointment);
+			return 1;
+		} catch (Exception e) {
+			e.printStackTrace();
+			return 0;
+		}
+	}
+
+	// Update an existing appointment
+	@Transactional
+	public ResponseEntity<Map<String, String>> updateAppointment(Appointment appointment) {
+		Map<String, String> response = new HashMap<>();
+
+		Optional<Appointment> existingOpt = appointmentRepository.findById(appointment.getId());
+		if (existingOpt.isEmpty()) {
+			response.put("error", "Appointment not found.");
+			return ResponseEntity.badRequest().body(response);
+		}
+
+		Appointment existing = existingOpt.get();
+
+		if (!Objects.equals(existing.getPatient().getId(), appointment.getPatient().getId())) {
+			response.put("error", "Unauthorized update attempt.");
+			return ResponseEntity.status(403).body(response);
+		}
+
+		// Assume service.validateAppointment returns a Map<String, String> with errors
+		// if any
+		Map<String, String> validationErrors = service.validateAppointment(appointment);
+		if (!validationErrors.isEmpty()) {
+			return ResponseEntity.badRequest().body(validationErrors);
+		}
+
+		try {
+			appointmentRepository.save(appointment);
+			response.put("success", "Appointment updated successfully.");
+			return ResponseEntity.ok(response);
+		} catch (Exception e) {
+			response.put("error", "Failed to update appointment.");
+			return ResponseEntity.status(500).body(response);
+		}
+	}
+
+	// Cancel appointment by id and token (authorization)
+	@Transactional
+	public ResponseEntity<Map<String, String>> cancelAppointment(long id, String token) {
+		Map<String, String> response = new HashMap<>();
+		Optional<Appointment> existingOpt = appointmentRepository.findById(id);
+
+		if (existingOpt.isEmpty()) {
+			response.put("error", "Appointment not found.");
+			return ResponseEntity.badRequest().body(response);
+		}
+
+		Appointment appointment = existingOpt.get();
+
+		// Extract patient id from token
+		Long patientIdFromToken = tokenService.extractPatientId(token);
+		if (patientIdFromToken == null || !patientIdFromToken.equals(appointment.getPatient().getId())) {
+			response.put("error", "Unauthorized cancellation attempt.");
+			return ResponseEntity.status(403).body(response);
+		}
+
+		try {
+			appointmentRepository.delete(appointment);
+			response.put("success", "Appointment cancelled successfully.");
+			return ResponseEntity.ok(response);
+		} catch (Exception e) {
+			response.put("error", "Failed to cancel appointment.");
+			return ResponseEntity.status(500).body(response);
+		}
+	}
+
+	// Retrieve appointments for a doctor on a specific date filtered optionally by
+	// patient name
+	@Transactional(readOnly = true)
+	public Map<String, Object> getAppointment(String pname, LocalDate date, String token) {
+		Map<String, Object> response = new HashMap<>();
+
+		// Extract doctor id from token
+		Long doctorId = Long.parseLong(tokenService.extractIdentifier(token));
+		if (doctorId == null) {
+			response.put("error", "Invalid token.");
+			return response;
+		}
+
+		LocalDateTime startOfDay = date.atStartOfDay();
+		LocalDateTime endOfDay = date.atTime(LocalTime.MAX);
+
+		List<Appointment> appointments;
+
+		if (pname == null || pname.trim().isEmpty()) {
+			appointments = appointmentRepository.findByDoctorIdAndAppointmentTimeBetween(doctorId, startOfDay,
+					endOfDay);
+		} else {
+			appointments = appointmentRepository
+					.findByDoctorIdAndPatient_NameContainingIgnoreCaseAndAppointmentTimeBetween(doctorId, pname.trim(),
+							startOfDay, endOfDay);
+		}
+
+		response.put("appointments", appointments);
+		return response;
+	}
 }

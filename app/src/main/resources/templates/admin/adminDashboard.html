@@ -107,3 +107,95 @@ with search, filter, and modal functionality.
 
  -->
 
+<!-- ================================================================
+     adminDashboard.html
+     Description:
+     Admin Dashboard for managing doctors with search, filtering,
+     and modal-based view/edit functionality.
+================================================================ -->
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+  <!-- Character Encoding -->
+  <meta charset="UTF-8">
+
+  <!-- Page Title -->
+  <title>Admin Dashboard</title>
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" th:href="@{/assets/images/logo/logo.png}" />
+
+  <!-- CSS Stylesheets -->
+  <link rel="stylesheet" th:href="@{/assets/css/adminDashboard.css}">
+  <link rel="stylesheet" th:href="@{/assets/css/style.css}">
+
+  <!-- JavaScript Files (deferred for non-blocking load) -->
+  <script th:src="@{/js/util.js}" defer></script>
+  <script th:src="@{/js/render.js}" defer></script>
+  <script th:src="@{/js/components/header.js}" defer></script>
+  <script th:src="@{/js/components/footer.js}" defer></script>
+</head>
+
+<body onload="renderContent()">
+  <!-- 🌐 Page Container -->
+  <div class="container">
+    <div class="wrapper">
+
+      <!-- 🧩 Header Placeholder (Injected Dynamically) -->
+      <div id="header"></div>
+
+      <!-- 🧭 Main Dashboard Content -->
+      <main class="main-content">
+        <h1>Admin Dashboard</h1>
+
+        <!-- 🔍 Search Bar -->
+        <input 
+          type="text" 
+          id="searchBar" 
+          placeholder="Search doctors by name or specialty..."
+        />
+
+        <!-- ⚙️ Filter Section -->
+        <div class="filters">
+          <select id="timeFilter">
+            <option value="">Select Time</option>
+            <option value="AM">AM</option>
+            <option value="PM">PM</option>
+          </select>
+
+          <select id="specialtyFilter">
+            <option value="">Select Specialty</option>
+            <option value="Cardiologist">Cardiologist</option>
+            <option value="Dentist">Dentist</option>
+            <option value="Dermatologist">Dermatologist</option>
+            <option value="Pediatrician">Pediatrician</option>
+            <option value="General Physician">General Physician</option>
+          </select>
+        </div>
+
+        <!-- 📋 Dynamic Content Display Area -->
+        <div id="content"></div>
+      </main>
+
+      <!-- 🧱 Footer Placeholder -->
+      <div id="footer"></div>
+
+      <!-- 💬 Modal for Viewing/Editing Details -->
+      <div id="modal" class="modal hidden">
+        <div class="modal-content">
+          <button class="close-modal" id="closeModal">&times;</button>
+          <div id="modal-body"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 🧠 Page-Specific JS Modules -->
+  <script type="module" th:src="@{/js/adminDashboard.js}" defer></script>
+  <script type="module" th:src="@{/js/doctorCard.js}" defer></script>
+
+</body>
+</html>
+

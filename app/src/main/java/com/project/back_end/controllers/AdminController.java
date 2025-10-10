@@ -1,7 +1,5 @@
 
-package com.project.back_end.controllers;
 
-public class AdminController {
 
 // 1. Set Up the Controller Class:
 //    - Annotate the class with `@RestController` to indicate that it's a REST controller, used to handle web requests and return JSON responses.
@@ -23,5 +21,36 @@ public class AdminController {
 
 
 
-}
+	package com.project.back_end.controllers;
 
+	import com.project.back_end.models.Admin;
+	import com.project.back_end.services.ServiceM;
+	import org.springframework.beans.factory.annotation.Value;
+	import org.springframework.http.ResponseEntity;
+	import org.springframework.web.bind.annotation.*;
+
+	import java.util.Map;
+
+	@RestController
+	@RequestMapping("${api.path}admin") // Base path for admin-related endpoints
+	public class AdminController {
+
+	    private final ServiceM adminService;
+
+	    // Constructor injection for the service dependency
+	    public AdminController(ServiceM  adminService) {
+	        this.adminService = adminService;
+	    }
+
+	    /**
+	     * Handles admin login requests.
+	     * @param admin The admin credentials sent in the request body.
+	     * @return ResponseEntity containing login status or message.
+	     */
+	    @PostMapping("/login")
+	    public ResponseEntity<Map<String, Object>> adminLogin(@RequestBody Admin admin) {
+	      ResponseEntity<Map<String, String>> response = adminService.validateAdmin(admin);
+	      return ResponseEntity.status(response.getStatusCode()).body(Map.of("message", response.getBody().get("message")));
+	       
+	    }
+	}

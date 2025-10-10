@@ -1,6 +1,4 @@
-package com.project.back_end.services;
 
-public class PatientService {
 // 1. **Add @Service Annotation**:
 //    - The `@Service` annotation is used to mark this class as a Spring service component. 
 //    - It will be managed by Spring's container and used for business logic related to patients and appointments.
@@ -55,4 +53,215 @@ public class PatientService {
 
 
 
+package com.project.back_end.services;
+
+import com.project.back_end.DTO.AppointmentDTO;
+import com.project.back_end.models.Appointment;
+import com.project.back_end.models.Patient;
+import com.project.back_end.repo.AppointmentRepository;
+import com.project.back_end.repo.PatientRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.*;
+import java.util.stream.Collectors;
+
+@Service
+public class PatientService {
+
+    private final PatientRepository patientRepository;
+    private final AppointmentRepository appointmentRepository;
+    private final TokenService tokenService;
+
+    public PatientService(PatientRepository patientRepository,
+                          AppointmentRepository appointmentRepository,
+                          TokenService tokenService) {
+        this.patientRepository = patientRepository;
+        this.appointmentRepository = appointmentRepository;
+        this.tokenService = tokenService;
+    }
+
+    // 3. createPatient
+    public int createPatient(Patient patient) {
+        try {
+            patientRepository.save(patient);
+            return 1;
+        } catch (Exception e) {
+            // Log the exception
+            e.printStackTrace();
+            return 0;
+        }
+    }
+
+    // 4. getPatientAppointment
+    @Transactional
+    public ResponseEntity<Map<String, Object>> getPatientAppointment(Long id, String token) {
+        Map<String, Object> response = new HashMap<>();
+        try {
+            String email = tokenService.extractIdentifier(token.toString());
+            Optional<Patient> patientOpt = patientRepository.findByEmail(email);
+            if (patientOpt.isEmpty() || !patientOpt.get().getId().equals(id)) {
+                response.put("error", "Unauthorized access.");
+                return new ResponseEntity<>(response, HttpStatus.UNAUTHORIZED);
+            }
+
+            List<Appointment> appointments = appointmentRepository.findByPatientId(id);
+            List<AppointmentDTO> appointmentDTOs = appointments.stream()
+                    .map((appointment) -> {
+						AppointmentDTO dto = new AppointmentDTO();
+						dto.setPatientName(appointment.getPatient().getName());
+						dto.setDoctorName(appointment.getDoctor().getName());
+						dto.setAppointmentTime(appointment.getAppointmentTime());
+						dto.setStatus(appointment.getStatus());
+						dto.setId(appointment.getId());
+						dto.setDoctorId(appointment.getDoctor().getId());
+						
+						return dto;
+                    })
+                    .collect(Collectors.toList());
+
+            response.put("appointments", appointmentDTOs);
+            return ResponseEntity.ok(response);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            response.put("error", "Internal server error.");
+            return new ResponseEntity<>(response, HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    // 5. filterByCondition
+    @Transactional
+    public ResponseEntity<Map<String, Object>> filterByCondition(String condition, Long id) {
+        Map<String, Object> response = new HashMap<>();
+        try {
+            int status;
+            if ("past".equalsIgnoreCase(condition)) {
+                status = 1;
+            } else if ("future".equalsIgnoreCase(condition)) {
+                status = 0;
+            } else {
+                response.put("error", "Invalid condition. Must be 'past' or 'future'.");
+                return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
+            }
+
+            List<Appointment> filteredAppointments = appointmentRepository.findByPatient_IdAndStatusOrderByAppointmentTimeAsc(id, status);
+            List<AppointmentDTO> appointmentDTOs = filteredAppointments.stream()
+                    .map((appointment) -> {
+						AppointmentDTO dto = new AppointmentDTO();
+						dto.setPatientName(appointment.getPatient().getName());
+						dto.setDoctorName(appointment.getDoctor().getName());
+						dto.setAppointmentTime(appointment.getAppointmentTime());
+						dto.setStatus(appointment.getStatus());
+						dto.setId(appointment.getId());
+						dto.setDoctorId(appointment.getDoctor().getId());
+						
+						return dto;
+                    })
+                    .collect(Collectors.toList());
+
+            response.put("appointments", appointmentDTOs);
+            return ResponseEntity.ok(response);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            response.put("error", "Internal server error.");
+            return new ResponseEntity<>(response, HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    // 6. filterByDoctor
+    @Transactional
+    public ResponseEntity<Map<String, Object>> filterByDoctor(String name, Long patientId) {
+        Map<String, Object> response = new HashMap<>();
+        try {
+            List<Appointment> appointments = appointmentRepository.filterByDoctorNameAndPatientId(name, patientId);
+            List<AppointmentDTO> appointmentDTOs = appointments.stream()
+                    .map((appointment) -> {
+						AppointmentDTO dto = new AppointmentDTO();
+						dto.setPatientName(appointment.getPatient().getName());
+						dto.setDoctorName(appointment.getDoctor().getName());
+						dto.setAppointmentTime(appointment.getAppointmentTime());
+						dto.setStatus(appointment.getStatus());
+						dto.setId(appointment.getId());
+						dto.setDoctorId(appointment.getDoctor().getId());
+						
+						return dto;
+                    })
+                    .collect(Collectors.toList());
+
+            response.put("appointments", appointmentDTOs);
+            return ResponseEntity.ok(response);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            response.put("error", "Internal server error.");
+            return new ResponseEntity<>(response, HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    // 7. filterByDoctorAndCondition
+    @Transactional
+    public ResponseEntity<Map<String, Object>> filterByDoctorAndCondition(String condition, String name, long patientId) {
+        Map<String, Object> response = new HashMap<>();
+        try {
+            int status;
+            if ("past".equalsIgnoreCase(condition)) {
+                status = 1;
+            } else if ("future".equalsIgnoreCase(condition)) {
+                status = 0;
+            } else {
+                response.put("error", "Invalid condition. Must be 'past' or 'future'.");
+                return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
+            }
+
+            List<Appointment> appointments = appointmentRepository.findByPatientIdAndDoctorNameContainingIgnoreCaseAndStatus(patientId, name, status);
+            List<AppointmentDTO> appointmentDTOs = appointments.stream()
+                    .map((appointment) -> {
+						AppointmentDTO dto = new AppointmentDTO();
+						dto.setPatientName(appointment.getPatient().getName());
+						dto.setDoctorName(appointment.getDoctor().getName());
+						dto.setAppointmentTime(appointment.getAppointmentTime());
+						dto.setStatus(appointment.getStatus());
+						dto.setId(appointment.getId());
+						dto.setDoctorId(appointment.getDoctor().getId());
+						
+						return dto;
+                    })
+                    .collect(Collectors.toList());
+
+            response.put("appointments", appointmentDTOs);
+            return ResponseEntity.ok(response);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            response.put("error", "Internal server error.");
+            return new ResponseEntity<>(response, HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    // 8. getPatientDetails
+    public ResponseEntity<Map<String, Object>> getPatientDetails(String token) {
+        Map<String, Object> response = new HashMap<>();
+        try {
+            String email = tokenService.extractIdentifier(token);
+            Optional<Patient> patientOpt = patientRepository.findByEmail(email);
+
+            if (patientOpt.isEmpty()) {
+                response.put("error", "Patient not found.");
+                return new ResponseEntity<>(response, HttpStatus.NOT_FOUND);
+            }
+
+            response.put("patient", patientOpt.get());
+            return ResponseEntity.ok(response);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            response.put("error", "Internal server error.");
+            return new ResponseEntity<>(response, HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
 }
+

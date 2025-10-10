@@ -102,3 +102,58 @@
   Call the renderFooter function to populate the footer in the page
 
 */
+
+/*
+  footer.js
+  Dynamically renders the footer section for all pages of Hospital CMS.
+*/
+
+function renderFooter() {
+  // 1️⃣ Select the footer container from the DOM
+  const footer = document.getElementById("footer");
+  if (!footer) return; // Exit if the element doesn't exist on the page
+
+  // 2️⃣ Inject the footer structure and content dynamically
+  footer.innerHTML = `
+    <footer class="footer">
+      <div class="footer-container">
+        <!-- 3️⃣ Logo and Copyright -->
+        <div class="footer-logo">
+          <img src="../assets/images/logo/logo.png" alt="Hospital CMS Logo" class="footer-logo-img" />
+          <p>© Copyright 2025. All Rights Reserved by <strong>Hospital CMS</strong>.</p>
+        </div>
+
+        <!-- 4️⃣ Footer Links Section -->
+        <div class="footer-links">
+          
+          <!-- Company Links -->
+          <div class="footer-column">
+            <h4>Company</h4>
+            <a href="#">About</a>
+            <a href="#">Careers</a>
+            <a href="#">Press</a>
+          </div>
+
+          <!-- Support Links -->
+          <div class="footer-column">
+            <h4>Support</h4>
+            <a href="#">Account</a>
+            <a href="#">Help Center</a>
+            <a href="#">Contact Us</a>
+          </div>
+
+          <!-- Legal Links -->
+          <div class="footer-column">
+            <h4>Legals</h4>
+            <a href="#">Terms & Conditions</a>
+            <a href="#">Privacy Policy</a>
+            <a href="#">Licensing</a>
+          </div>
+        </div> <!-- End footer-links -->
+      </div> <!-- End footer-container -->
+    </footer>
+  `;
+}
+
+// ✅ Automatically render the footer once the page content is loaded
+document.addEventListener("DOMContentLoaded", renderFooter);

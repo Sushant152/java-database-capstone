@@ -56,3 +56,119 @@
     - Log the error to the console
     - Show a generic error message
 */
+
+/*
+  index.js
+  Handles Admin and Doctor login modal opening and authentication.
+*/
+
+// 1️⃣ Import required dependencies
+import { openModal } from "../components/modal.js";
+import { BASE_URL } from "../config.js";
+
+// 2️⃣ Define API endpoints using base URL
+const ADMIN_API = `${BASE_URL}/admin/login`;
+const DOCTOR_API = `${BASE_URL}/doctor/login`;
+
+// 3️⃣ Wait for DOM content to load before attaching listeners
+window.onload = function () {
+  const adminLoginBtn = document.getElementById("adminLogin");
+  const doctorLoginBtn = document.getElementById("doctorLogin");
+
+  // Open admin login modal
+  if (adminLoginBtn) {
+    adminLoginBtn.addEventListener("click", () => openModal("adminLogin"));
+  }
+
+  // Open doctor login modal
+  if (doctorLoginBtn) {
+    doctorLoginBtn.addEventListener("click", () => openModal("doctorLogin"));
+  }
+};
+
+// 4️⃣ Admin Login Handler
+window.adminLoginHandler = async function () {
+  try {
+    // Step 1: Get credentials
+    const username = document.getElementById("adminUsername").value.trim();
+    const password = document.getElementById("adminPassword").value.trim();
+
+    if (!username || !password) {
+      alert("Please enter both username and password.");
+      return;
+    }
+
+    // Step 2: Create admin login object
+    const adminData = { username, password };
+
+    // Step 3: Send POST request
+    const response = await fetch(ADMIN_API, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(adminData),
+    });
+
+    // Step 4: Handle successful login
+    if (response.ok) {
+      const data = await response.json();
+      const token = data.token;
+
+      localStorage.setItem("token", token);
+      localStorage.setItem("userRole", "admin");
+
+      alert("Admin login successful!");
+      selectRole("admin");
+    } else {
+      // Step 5: Invalid credentials
+      alert("Invalid admin credentials. Please try again.");
+    }
+  } catch (error) {
+    // Step 6: Handle network/server error
+    console.error("Error during admin login:", error);
+    alert("An error occurred during admin login. Please try again later.");
+  }
+};
+
+// 5️⃣ Doctor Login Handler
+window.doctorLoginHandler = async function () {
+  try {
+    // Step 1: Get credentials
+    const email = document.getElementById("doctorEmail").value.trim();
+    const password = document.getElementById("doctorPassword").value.trim();
+
+    if (!email || !password) {
+      alert("Please enter both email and password.");
+      return;
+    }
+
+    // Step 2: Create doctor login object
+    const doctorData = { email, password };
+
+    // Step 3: Send POST request
+    const response = await fetch(DOCTOR_API, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(doctorData),
+    });
+
+    // Step 4: Handle successful login
+    if (response.ok) {
+      const data = await response.json();
+      const token = data.token;
+
+      localStorage.setItem("token", token);
+      localStorage.setItem("userRole", "doctor");
+
+      alert("Doctor login successful!");
+      selectRole("doctor");
+    } else {
+      // Step 5: Invalid credentials
+      alert("Invalid doctor credentials. Please check your email or password.");
+    }
+  } catch (error) {
+    // Step 6: Handle errors
+    console.error("Error during doctor login:", error);
+    alert("An error occurred during doctor login. Please try again later.");
+  }
+};
+

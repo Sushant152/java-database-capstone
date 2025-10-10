@@ -1,6 +1,4 @@
-package com.project.back_end.repo;
 
-public interface PatientRepository {
     // 1. Extend JpaRepository:
 //    - The repository extends JpaRepository<Patient, Long>, which provides basic CRUD functionality.
 //    - This allows the repository to perform operations like save, delete, update, and find without needing to implement these methods manually.
@@ -25,5 +23,23 @@ public interface PatientRepository {
 //    - Spring Data JPA automatically implements this repository, providing the necessary CRUD functionality and custom queries defined in the interface.
 
 
-}
+	package com.project.back_end.repo;
+
+	import com.project.back_end.models.Patient;
+
+import java.util.Optional;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+	import org.springframework.stereotype.Repository;
+
+	@Repository
+	public interface PatientRepository extends JpaRepository<Patient, Long> {
+
+	    // 🔹 1. Find patient by email
+	    Optional<Patient> findByEmail(String email);
+
+	    // 🔹 2. Find patient by email OR phone
+	    Optional<Patient> findByEmailOrPhone(String email, String phone);
+	}
+
 
